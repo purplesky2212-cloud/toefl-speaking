@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>토플 스피킹 훈련소 (독립 실행)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background:#F4F7FD; color:#1B2233; font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif; }
+  .app { max-width: 760px; margin: 0 auto; padding: 14px 14px 90px; }
+  .masthead { display:flex; align-items:baseline; gap:10px; padding:4px 2px 12px; border-bottom:4px solid #2C5FE8; margin-bottom:14px; }
+  .masthead h1 { font-size:21px; font-weight:800; letter-spacing:-0.5px; }
+  .masthead .sub { font-size:12px; color:#7A849C; font-weight:600; }
+  .tabs { display:flex; gap:6px; overflow-x:auto; padding-bottom:12px; }
+  .tab { flex-shrink:0; border:2px solid #D9E0F0; background:#fff; color:#4A5570; border-radius:999px; padding:9px 16px; font-size:14px; font-weight:700; cursor:pointer; }
+  .tab.on { background:#1B2233; border-color:#1B2233; color:#fff; }
+  .card { background:#fff; border:2px solid #E2E8F5; border-radius:18px; padding:18px; margin-bottom:14px; }
+  .label { font-size:12px; font-weight:800; color:#2C5FE8; letter-spacing:1px; margin-bottom:8px; }
+  .en { font-size:24px; font-weight:800; line-height:1.4; }
+  .ko { font-size:20px; font-weight:700; line-height:1.5; margin-top:10px; background:linear-gradient(transparent 55%, #FFD3D8 55%); display:inline; padding:0 2px; }
+  .tr { display:block; font-size:14px; color:#7A849C; margin-top:10px; line-height:1.5; }
+  .big-btn { width:100%; border:none; border-radius:16px; padding:18px; font-size:18px; font-weight:800; cursor:pointer; }
+  .big-btn:disabled { opacity:0.45; cursor:default; }
+  .primary { background:#2C5FE8; color:#fff; }
+  .dark { background:#1B2233; color:#fff; }
+  .ghost { background:#fff; border:2px solid #D9E0F0; color:#1B2233; }
+  .green { background:#1F9D63; color:#fff; }
+  .red { background:#D6403A; color:#fff; }
+  .row { display:flex; gap:10px; margin-bottom:10px; }
+  .row > * { flex:1; }
+  .chip { border:2px solid #D9E0F0; background:#fff; border-radius:10px; padding:10px 0; font-size:15px; font-weight:800; cursor:pointer; color:#4A5570; }
+  .chip.on { background:#2C5FE8; border-color:#2C5FE8; color:#fff; }
+  .meta { display:flex; justify-content:space-between; font-size:13px; color:#7A849C; font-weight:700; margin-bottom:10px; }
+  textarea, input[type=text] { width:100%; border:2px solid #D9E0F0; border-radius:12px; padding:12px; font-size:14px; font-family:inherit; background:#fff; color:#1B2233; }
+  textarea { min-height:120px; resize:vertical; line-height:1.6; }
+  .sentence-row { display:flex; gap:10px; padding:12px 4px; border-bottom:1px solid #ECF0F9; align-items:flex-start; }
+  .num { font-size:13px; font-weight:800; color:#2C5FE8; min-width:26px; padding-top:3px; }
+  .s-en { font-size:15px; font-weight:700; line-height:1.45; }
+  .s-ko { font-size:14px; color:#5D6780; margin-top:3px; }
+  .s-tr { font-size:13px; color:#93A0BC; margin-top:2px; }
+  .word-ok { color:#1F9D63; font-weight:800; }
+  .word-bad { color:#D6403A; font-weight:800; background:#FFE3E1; border-radius:4px; padding:0 3px; }
+  .err { color:#D6403A; font-size:14px; font-weight:700; margin-top:8px; }
+  .ok-msg { color:#1F9D63; font-size:14px; font-weight:700; margin-top:8px; }
+  .hint { font-size:12px; color:#7A849C; line-height:1.6; margin-top:8px; }
+  .setline { display:flex; align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid #ECF0F9; }
+  .setline b { flex:1; font-size:15px; }
+  .mini { border:2px solid #D9E0F0; background:#fff; border-radius:10px; padding:8px 12px; font-size:13px; font-weight:700; cursor:pointer; color:#4A5570; flex-shrink:0; }
+  .mini.on { background:#1B2233; color:#fff; border-color:#1B2233; }
+  .pulse { animation:pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.55;} }
+  @media (prefers-reduced-motion: reduce){ .pulse{animation:none;} }
+  .score-big { font-size:34px; font-weight:800; }
+  .clickable { cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="masthead"><h1>토플 스피킹 훈련소</h1><span class="sub" id="setTitle"></span></div>
+  <div class="tabs">
+    <button class="tab" data-tab="shadow">쉐도잉 녹음</button>
+    <button class="tab" data-tab="recog">발음 채점</button>
+    <button class="tab" data-tab="konly">발음기호 스피킹</button>
+    <button class="tab" data-tab="lib">자료 관리</button>
+  </div>
+  <div id="content"></div>
+</div>
+
+<script>
+/* ───── 데이터 ───── */
+const LS_KEY = "toefl-speaking-standalone-v1";
+const SAMPLE_SET = {
+  id: "sample-1",
+  title: "샘플: 아카데믹 디스커션 답변",
+  sentences: [
+    { en: "In my opinion, automation creates more jobs than it destroys.", ko: "인 마이 어피!니언, 어~러메!이쎤 크뤼에!잇츠 모어r 좝!스 댄 잇 디스트로!이즈", tr: "제 생각에 자동화는 없애는 것보다 더 많은 일자리를 만들어냅니다." },
+    { en: "For example, new technology requires skilled workers.", ko: "For 이그재!앰쁠, 누~! 텍너!러쥐 뤼콰!이어r즈 스낄!드 워r!꺼r스", tr: "예를 들어, 새로운 기술은 숙련된 인력을 필요로 합니다." },
+    { en: "Therefore, I believe education is the key to this problem.", ko: "데!어rFor, 아이 빌리~!브 에쥬케!이쎤 이즈 더 키~! 투 디스 프롸!블럼", tr: "따라서 저는 교육이 이 문제의 핵심이라고 생각합니다." },
+    { en: "First of all, working from home saves a lot of time.", ko: "Fㅓr스트 어V어~얼, 워r!낑 F뤔 호!움 세!입즈 어 랏! 어V 타!임", tr: "우선, 재택근무는 많은 시간을 절약해 줍니다." },
+    { en: "To sum up, both sides have strong arguments.", ko: "투 썸! 업, 보!우쓰 싸!이즈 해V 스트롱! 아r!규먼츠", tr: "요약하자면, 양쪽 모두 강력한 논거를 가지고 있습니다." }
+  ]
+};
+
+let state = load();
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) { const s = JSON.parse(raw); if (s.sets && s.sets.length) return s; }
+  } catch (e) {}
+  return { sets: [SAMPLE_SET], activeSetId: "sample-1", rate: 1.0, tab: "shadow",
+           shIdx: 0, recogIdx: 0, koIdx: 0 };
+}
+function save() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ ...state, tab: state.tab })); } catch (e) {}
+}
+function activeSet() { return state.sets.find(s => s.id === state.activeSetId) || state.sets[0]; }
+function sentences() { const s = activeSet(); return s ? s.sentences : []; }
+function clampIdx() {
+  const t = Math.max(sentences().length - 1, 0);
+  state.shIdx = Math.min(state.shIdx, t);
+  state.recogIdx = Math.min(state.recogIdx, t);
+  state.koIdx = Math.min(state.koIdx, t);
+}
+
+/* ───── TTS ───── */
+let cachedVoice = null;
+function refreshVoice() {
+  const vs = speechSynthesis.getVoices();
+  if (!vs.length) return;
+  const score = v => {
+    let s = 0;
+    if (/^en[-_]US/i.test(v.lang)) s += 4; else if (/^en/i.test(v.lang)) s += 2;
+    if (/google/i.test(v.name)) s += 3;
+    if (/natural|neural|premium/i.test(v.name)) s += 2;
+    return s;
+  };
+  cachedVoice = vs.slice().sort((a, b) => score(b) - score(a))[0];
+}
+speechSynthesis.onvoiceschanged = refreshVoice;
+refreshVoice();
+function speakOnce(text) {
+  return new Promise(res => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    if (!cachedVoice) refreshVoice();
+    if (cachedVoice) u.voice = cachedVoice;
+    u.rate = state.rate;
+    u.onend = res; u.onerror = res;
+    speechSynthesis.speak(u);
+  });
+}
+let token = 0;
+function stopAll() {
+  token++;
+  speechSynthesis.cancel();
+  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+}
+const delay = ms => new Promise(r => setTimeout(r, ms));
+
+/* ───── 녹음 ───── */
+let mediaStream = null, recorder = null, chunks = [], recordingsMap = {}, currentAudio = null;
+let isRecording = false, isComparing = false, micError = "";
+function recKey() { return state.activeSetId + ":" + state.shIdx; }
+async function startRecording() {
+  micError = ""; stopAll();
+  try {
+    if (!mediaStream || !mediaStream.active) {
+      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+    recorder = new MediaRecorder(mediaStream);
+    chunks = [];
+    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    const key = recKey();
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+      if (recordingsMap[key]) URL.revokeObjectURL(recordingsMap[key]);
+      recordingsMap[key] = URL.createObjectURL(blob);
+      render();
+    };
+    recorder.start();
+    isRecording = true;
+  } catch (e) {
+    if (e && e.name === "NotFoundError") micError = "마이크 장치가 감지되지 않습니다. PC에 마이크가 연결되어 있는지 확인해 주세요.";
+    else micError = "마이크가 차단되어 있습니다. 주소창 왼쪽 아이콘 → 마이크 '허용'으로 바꾸고 새로고침해 주세요.";
+  }
+  render();
+}
+function stopRecording() {
+  if (recorder && recorder.state !== "inactive") recorder.stop();
+  isRecording = false;
+  render();
+}
+function playRecording() {
+  return new Promise(res => {
+    const url = recordingsMap[recKey()];
+    if (!url) return res();
+    const a = new Audio(url);
+    currentAudio = a;
+    a.onended = res; a.onerror = res;
+    a.play();
+  });
+}
+async function playCompare() {
+  const t = ++token;
+  speechSynthesis.cancel();
+  isComparing = true; render();
+  await speakOnce(sentences()[state.shIdx].en);
+  if (token !== t) return;
+  await delay(400);
+  if (token !== t) return;
+  await playRecording();
+  if (token === t) { isComparing = false; render(); }
+}
+
+/* ───── 발음 인식 ───── */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null, isListening = false, recogText = "", recogResult = null, recogError = "";
+function startListening() {
+  if (!SR) { recogError = "이 브라우저는 음성 인식을 지원하지 않습니다. 크롬(Chrome)에서 열어주세요."; render(); return; }
+  stopAll();
+  recogError = ""; recogText = ""; recogResult = null;
+  recog = new SR();
+  recog.lang = "en-US"; recog.interimResults = false; recog.maxAlternatives = 1;
+  recog.onresult = e => {
+    recogText = e.results[0][0].transcript;
+    recogResult = diffWords(sentences()[state.recogIdx].en, recogText);
+    render();
+  };
+  recog.onerror = e => {
+    isListening = false;
+    if (e.error === "not-allowed") recogError = "마이크가 차단되어 있습니다. 주소창 왼쪽 아이콘 → 마이크 '허용' → 새로고침.";
+    else if (e.error === "no-speech") recogError = "음성이 감지되지 않았습니다. 다시 시도해 주세요.";
+    else recogError = "인식 오류가 발생했습니다. 다시 시도해 주세요.";
+    render();
+  };
+  recog.onend = () => { isListening = false; render(); };
+  recog.start();
+  isListening = true;
+  render();
+}
+function stopListening() { if (recog) recog.stop(); isListening = false; render(); }
+
+/* ───── 채점 (단어 단위 LCS) ───── */
+const normWords = s => s.toLowerCase().replace(/[^a-z0-9'\s]/g, " ").split(/\s+/).filter(Boolean);
+function diffWords(answer, spoken) {
+  const a = normWords(answer), b = normWords(spoken);
+  const m = a.length, n = b.length;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i--)
+    for (let j = n - 1; j >= 0; j--)
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const matched = new Array(m).fill(false);
+  let i = 0, j = 0;
+  while (i < m && j < n) {
+    if (a[i] === b[j]) { matched[i] = true; i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
+  }
+  let k = 0;
+  const marks = answer.split(/\s+/).map(w => {
+    if (!/[a-zA-Z0-9]/.test(w)) return { w, ok: true };
+    const ok = matched[k] || false; k++;
+    return { w, ok };
+  });
+  return { marks, okCount: matched.filter(Boolean).length, total: m };
+}
+
+/* ───── 자료 가져오기/삭제 ───── */
+let importMsg = "", importErr = "";
+function doImport() {
+  importMsg = ""; importErr = "";
+  const raw = document.getElementById("importBox").value.trim();
+  const title = document.getElementById("importTitle").value.trim();
+  if (!raw) { importErr = "붙여넣을 내용이 없습니다."; render(); return; }
+  let sents = null, setTitle = title;
+  try {
+    const clean = raw.replace(/```json|```/g, "").trim();
+    const parsed = JSON.parse(clean);
+    if (parsed && Array.isArray(parsed.sets)) {
+      /* 전체 백업 가져오기: 다른 기기에서 내보낸 자료 전부 */
+      const incoming = parsed.sets.filter(s => s && Array.isArray(s.sentences) && s.sentences.length);
+      if (!incoming.length) { importErr = "가져올 자료가 없습니다."; render(); return; }
+      incoming.forEach((s, k) => {
+        state.sets.push({
+          id: "set-" + Date.now() + "-" + k,
+          title: String(s.title || ("가져온 자료 " + (k + 1))),
+          sentences: s.sentences.filter(x => x && x.en).map(x => ({ en: String(x.en), ko: String(x.ko || ""), tr: String(x.tr || "") })),
+        });
+      });
+      state.activeSetId = state.sets[state.sets.length - 1].id;
+      state.shIdx = state.recogIdx = state.koIdx = 0;
+      importMsg = incoming.length + "개 자료를 가져왔습니다.";
+      document.getElementById("importBox").value = "";
+      save(); render(); return;
+    }
+    if (Array.isArray(parsed)) sents = parsed;
+    else if (parsed && Array.isArray(parsed.sentences)) { sents = parsed.sentences; if (!setTitle && parsed.title) setTitle = parsed.title; }
+  } catch (e) {
+    /* JSON이 아니면 줄 단위 "영문 | 발음기호 | 해석" 형식 시도 */
+    const lines = raw.split(/\n+/).map(l => l.trim()).filter(Boolean);
+    const arr = lines.map(l => {
+      const p = l.split("|").map(x => x.trim());
+      return { en: p[0] || "", ko: p[1] || "", tr: p[2] || "" };
+    }).filter(s => s.en);
+    if (arr.length) sents = arr;
+  }
+  if (!sents || !sents.length) { importErr = "형식을 읽지 못했습니다. 클로드 앱의 '내보내기'로 복사한 내용을 그대로 붙여넣어 주세요."; render(); return; }
+  const cleaned = sents.filter(s => s && s.en).map(s => ({ en: String(s.en), ko: String(s.ko || ""), tr: String(s.tr || "") }));
+  const id = "set-" + Date.now();
+  state.sets.push({ id, title: setTitle || ("자료 " + (state.sets.length + 1)), sentences: cleaned });
+  state.activeSetId = id;
+  state.shIdx = state.recogIdx = state.koIdx = 0;
+  importMsg = cleaned.length + "문장을 가져왔습니다.";
+  document.getElementById("importBox").value = "";
+  document.getElementById("importTitle").value = "";
+  save(); render();
+}
+function deleteSet(id) {
+  if (!confirm("이 자료를 삭제할까요?")) return;
+  state.sets = state.sets.filter(s => s.id !== id);
+  if (!state.sets.length) state.sets = [SAMPLE_SET];
+  if (state.activeSetId === id) state.activeSetId = state.sets[0].id;
+  clampIdx(); save(); render();
+}
+function doExport() {
+  const box = document.getElementById("exportBox");
+  box.style.display = "block";
+  box.value = JSON.stringify(
+    { sets: state.sets.map(s => ({ title: s.title, sentences: s.sentences.map(({ en, ko, tr }) => ({ en, ko, tr: tr || "" })) })) },
+    null, 1
+  );
+  box.focus(); box.select();
+}
+
+/* ───── 렌더 ───── */
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function rateRow() {
+  return '<div class="row">' + [0.8, 1.0, 1.2].map(v =>
+    `<button class="chip ${state.rate === v ? "on" : ""}" onclick="setRate(${v})">${v.toFixed(1)}x</button>`).join("") + "</div>";
+}
+function setRate(v) { state.rate = v; save(); render(); }
+function navRow(field) {
+  return `<div class="row">
+    <button class="big-btn ghost" style="font-size:16px" onclick="moveIdx('${field}',-1)">◀ 이전</button>
+    <button class="big-btn ghost" style="font-size:16px" onclick="moveIdx('${field}',1)">다음 ▶</button>
+  </div>`;
+}
+function moveIdx(field, d) {
+  stopAll();
+  state[field] = Math.min(Math.max(state[field] + d, 0), sentences().length - 1);
+  if (field === "recogIdx") { recogResult = null; recogText = ""; recogError = ""; }
+  if (field === "koIdx") koRevealed = false;
+  save(); render();
+}
+let koRevealed = false;
+
+function render() {
+  clampIdx();
+  document.getElementById("setTitle").textContent = activeSet() ? activeSet().title : "";
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === state.tab));
+  const c = document.getElementById("content");
+  const ss = sentences();
+  const t = state.tab;
+
+  if (!ss.length) { c.innerHTML = '<div class="card">자료가 없습니다. 자료 관리에서 가져오기를 해주세요.</div>'; return; }
+
+  if (t === "shadow") {
+    const s = ss[state.shIdx];
+    const hasRec = !!recordingsMap[recKey()];
+    c.innerHTML = `
+      <div class="card">
+        <div class="meta"><span>${state.shIdx + 1} / ${ss.length}</span><span>듣고 → 따라 말하고 → 비교하세요</span></div>
+        <div class="en">${esc(s.en)}</div>
+        <div class="ko">${esc(s.ko)}</div>
+        ${s.tr ? `<span class="tr">${esc(s.tr)}</span>` : ""}
+      </div>
+      <div class="row">
+        <button class="big-btn primary" onclick="playNativeShadow()">🔊 원어민 듣기</button>
+        ${isRecording
+          ? '<button class="big-btn red pulse" onclick="stopRecording()">⏹ 녹음 끝</button>'
+          : '<button class="big-btn dark" onclick="startRecording()">🎙 녹음 시작</button>'}
+      </div>
+      <div class="row">
+        <button class="big-btn ghost" style="font-size:16px" ${hasRec ? "" : "disabled"} onclick="playMyRec()">${hasRec ? "▶ 내 녹음 듣기" : "내 녹음 없음"}</button>
+        <button class="big-btn green" style="font-size:16px" ${hasRec ? "" : "disabled"} onclick="playCompare()">${isComparing ? "비교 재생 중…" : "🔁 원어민 vs 나"}</button>
+      </div>
+      ${micError ? `<div class="err">${esc(micError)}</div>` : ""}
+      ${navRow("shIdx")}
+      ${rateRow()}
+      <div class="hint">"원어민 vs 나"는 원어민 음성 직후에 내 녹음을 이어 재생합니다. 녹음은 세션 중에만 유지됩니다.</div>`;
+  }
+
+  if (t === "recog") {
+    const s = ss[state.recogIdx];
+    let resultHtml = "";
+    if (recogResult) {
+      const pct = Math.round((recogResult.okCount / recogResult.total) * 100);
+      resultHtml = `
+        <div class="card" style="border-color:#2C5FE8">
+          <div class="meta"><span class="label" style="margin:0">채점 결과</span>
+            <span class="score-big" style="color:${pct >= 80 ? "#1F9D63" : "#D6403A"}">${pct}점</span></div>
+          <div style="font-size:19px;line-height:1.6;margin-bottom:12px">
+            ${recogResult.marks.map(m => `<span class="${m.ok ? "word-ok" : "word-bad"}">${esc(m.w)}</span>`).join(" ")}
+          </div>
+          <div class="hint" style="margin-top:0">빨간 단어 = 컴퓨터가 알아듣지 못한 단어. 인식된 문장: "${esc(recogText)}"</div>
+        </div>`;
+    }
+    c.innerHTML = `
+      <div class="card">
+        <div class="meta"><span>${state.recogIdx + 1} / ${ss.length}</span><span>문장을 소리 내어 읽어보세요</span></div>
+        <div class="en">${esc(s.en)}</div>
+        <div class="ko">${esc(s.ko)}</div>
+        ${s.tr ? `<span class="tr">${esc(s.tr)}</span>` : ""}
+      </div>
+      <div class="row">
+        <button class="big-btn primary" style="font-size:16px" onclick="playNativeRecog()">🔊 원어민 듣기</button>
+        ${isListening
+          ? '<button class="big-btn red pulse" onclick="stopListening()">👂 인식 중… 말하세요</button>'
+          : '<button class="big-btn dark" onclick="startListening()">🎙 말하고 채점받기</button>'}
+      </div>
+      ${recogError ? `<div class="err">${esc(recogError)}</div>` : ""}
+      ${resultHtml}
+      ${navRow("recogIdx")}
+      ${rateRow()}`;
+  }
+
+  if (t === "konly") {
+    const s = ss[state.koIdx];
+    c.innerHTML = `
+      <div class="card" style="min-height:180px">
+        <div class="meta"><span>${state.koIdx + 1} / ${ss.length}</span><span>발음기호만 보고 말해보세요</span></div>
+        <div class="ko" style="font-size:24px">${esc(s.ko)}</div>
+        ${koRevealed ? `<div class="en" style="margin-top:16px">${esc(s.en)}</div>` : ""}
+        ${koRevealed && s.tr ? `<span class="tr">${esc(s.tr)}</span>` : ""}
+      </div>
+      <div class="row">
+        <button class="big-btn dark" onclick="revealKo()">${koRevealed ? "🔊 정답 다시 듣기" : "정답 확인 + 듣기"}</button>
+      </div>
+      ${navRow("koIdx")}
+      ${rateRow()}
+      <div class="hint">강세(!)와 장모음(~)의 리듬대로 말한 뒤, 정답 음성과 비교하세요.</div>`;
+  }
+
+  if (t === "lib") {
+    c.innerHTML = `
+      <div class="card">
+        <div class="label">자료 가져오기</div>
+        <input type="text" id="importTitle" placeholder="자료 제목 (비우면 자동)" style="margin-bottom:10px">
+        <textarea id="importBox" placeholder='클로드 스피킹 앱의 "내보내기"에서 복사한 내용을 그대로 붙여넣으세요.
+또는 한 줄에 한 문장씩:  영어 문장 | 한글 발음기호 | 해석'></textarea>
+        <button class="big-btn primary" style="margin-top:12px" onclick="doImport()">가져오기</button>
+        ${importErr ? `<div class="err">${esc(importErr)}</div>` : ""}
+        ${importMsg ? `<div class="ok-msg">${esc(importMsg)}</div>` : ""}
+        <div class="hint">발음기호 자동 생성은 클로드 안의 스피킹 앱에서 하고, "내보내기"로 복사한 것을 여기에 붙여넣는 흐름입니다.</div>
+      </div>
+      <div class="card">
+        <div class="label">내 자료 목록</div>
+        ${state.sets.map(s => `
+          <div class="setline">
+            <b>${esc(s.title)}</b>
+            <span style="font-size:12px;color:#7A849C;font-weight:700">${s.sentences.length}문장</span>
+            <button class="mini ${s.id === state.activeSetId ? "on" : ""}" onclick="selectSet('${s.id}')">${s.id === state.activeSetId ? "학습 중" : "선택"}</button>
+            <button class="mini" onclick="deleteSet('${s.id}')">삭제</button>
+          </div>`).join("")}
+        <div class="hint">자료는 이 PC 브라우저에 자동 저장됩니다.</div>
+      </div>
+      <div class="card">
+        <div class="label">전체 내보내기 · 다른 기기로 옮기기</div>
+        <button class="big-btn dark" style="font-size:16px" onclick="doExport()">전체 자료 내보내기 (복사용 텍스트 생성)</button>
+        <textarea id="exportBox" readonly style="margin-top:10px; display:none" onclick="this.select()"></textarea>
+        <div class="hint">버튼을 누르면 모든 자료가 텍스트로 만들어집니다. 탭하면 전체 선택 → 복사 → 카카오톡 '나에게 보내기' 등으로 다른 기기에 전달 → 그쪽 앱의 '가져오기'에 붙여넣으면 됩니다.</div>
+      </div>
+      <div class="card">
+        <div class="label">현재 자료 문장 목록</div>
+        ${ss.map((s, i) => `
+          <div class="sentence-row clickable" onclick="jumpTo(${i})">
+            <span class="num">${i + 1}</span>
+            <div style="flex:1">
+              <div class="s-en">${esc(s.en)}</div>
+              <div class="s-ko">${esc(s.ko)}</div>
+              ${s.tr ? `<div class="s-tr">${esc(s.tr)}</div>` : ""}
+            </div>
+          </div>`).join("")}
+      </div>`;
+  }
+}
+
+/* 렌더에서 호출되는 헬퍼 */
+async function playNativeShadow() { const t = ++token; speechSynthesis.cancel(); await speakOnce(sentences()[state.shIdx].en); }
+async function playNativeRecog() { const t = ++token; speechSynthesis.cancel(); await speakOnce(sentences()[state.recogIdx].en); }
+async function playMyRec() { stopAll(); await playRecording(); }
+async function revealKo() { koRevealed = true; render(); const t = ++token; speechSynthesis.cancel(); await speakOnce(sentences()[state.koIdx].en); }
+function selectSet(id) { stopAll(); state.activeSetId = id; state.shIdx = state.recogIdx = state.koIdx = 0; koRevealed = false; recogResult = null; save(); render(); }
+function jumpTo(i) { stopAll(); state.shIdx = state.recogIdx = state.koIdx = i; koRevealed = false; recogResult = null; state.tab = "shadow"; save(); render(); }
+
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+  stopAll(); if (isListening) stopListening();
+  state.tab = b.dataset.tab; save(); render();
+}));
+
+render();
+</script>
+</body>
+</html>
